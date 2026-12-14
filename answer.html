@@ -26,7 +26,7 @@
 <script>
 (function () {
   var cfg = window.WC_CONFIG || {}, U = WCUtil, S = WCStore, $ = function (id) { return document.getElementById(id); };
-  var MAX = cfg.MAX_ANSWERS_PER_PERSON || 3, LEN = cfg.MAX_LENGTH || 20;
+  var MAX = cfg.MAX_ANSWERS_PER_PERSON || 0, LEN = cfg.MAX_LENGTH || 20;
   var room = S.cleanRoom(U.param("room")), round = 1;
   $("w").maxLength = LEN;
   if (!room) { $("q").textContent = "QRコードから開き直してください"; $("f").hidden = true; return; }
@@ -37,6 +37,7 @@
     var s = sentList();
     $("sent").innerHTML = "";
     s.forEach(function (w) { var li = document.createElement("li"); li.textContent = w; $("sent").appendChild(li); });
+    if (!MAX) { $("left").textContent = s.length ? "何個でも送れます" : ""; $("w").disabled = $("send").disabled = false; return; }
     var rest = MAX - s.length;
     $("left").textContent = rest > 0 ? "あと " + rest + " 個送れます" : "回答ありがとうございました！スクリーンをご覧ください。";
     $("w").disabled = $("send").disabled = rest <= 0;
@@ -58,7 +59,7 @@
     $("send").disabled = true; msg("送信中…");
     // 送信直前に最新の状態（リセットされていないか）を確認
     loadMeta().then(function () {
-      if (sentList().length >= MAX) throw new Error("上限");
+      if (MAX && sentList().length >= MAX) throw new Error("上限");
       return S.addAnswer(room, round, w);
     }).then(function () {
       var s = sentList(); s.push(w); localStorage.setItem(key(), JSON.stringify(s));

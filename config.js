@@ -9,8 +9,8 @@ window.WC_CONFIG = {
   // 空ならページを開いているURLから自動で決めます。
   PUBLIC_BASE_URL: "https://ayataka1115.github.io/wordcloud/",
 
-  // 1人が1回の問いで送れる回答の数
-  MAX_ANSWERS_PER_PERSON: 3,
+  // 1人が1回の問いで送れる回答の数（0 = 無制限）
+  MAX_ANSWERS_PER_PERSON: 0,
 
   // 1つの回答の最大文字数
   MAX_LENGTH: 20

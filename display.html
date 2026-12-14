@@ -79,7 +79,7 @@
     c.width = Math.floor(box.clientWidth * dpr); c.height = Math.floor(box.clientHeight * dpr);
     if (!items.length) { c.getContext("2d").clearRect(0, 0, c.width, c.height); return; }
     var max = items[0][1];
-    var maxF = Math.min(c.height / 4.5, c.width / 6), minF = Math.max(c.height / 28, 12 * dpr);
+    var maxF = Math.min(c.height / 7, c.width / 10), minF = Math.max(c.height / 30, 12 * dpr);
     var colorOf = {};
     items.forEach(function (it, i) { colorOf[it[0]] = COLORS[i % COLORS.length]; });
     var list = items.slice(0, 150).map(function (it) {
