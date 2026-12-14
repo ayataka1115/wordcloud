@@ -18,10 +18,16 @@
   <div class="msg" id="msg"></div>
   <div class="note" id="left"></div>
   <ul class="sent" id="sent"></ul>
-  <p class="note">回答は匿名で集計され、スクリーンにまとめて表示されます。</p>
+  <div class="card live">
+    <div class="row" style="justify-content:space-between"><b>みんなの回答</b><span class="note" id="count"></span></div>
+    <div class="miniCloud" id="cloudBox"><canvas id="cloud"></canvas><div class="empty" id="empty">まだ回答はありません</div></div>
+  </div>
+  <p class="note">回答は匿名で集計され、スクリーンとこのページにまとめて表示されます。</p>
 </div>
 <script src="config.js"></script>
+<script src="lib/wordcloud2.js"></script>
 <script src="common.js"></script>
+<script src="cloud.js"></script>
 <script src="store.js"></script>
 <script>
 (function () {
@@ -36,21 +42,27 @@
   function render() {
     var s = sentList();
     $("sent").innerHTML = "";
-    s.forEach(function (w) { var li = document.createElement("li"); li.textContent = w; $("sent").appendChild(li); });
-    if (!MAX) { $("left").textContent = s.length ? "何個でも送れます" : ""; $("w").disabled = $("send").disabled = false; return; }
+    s.slice(-6).forEach(function (w) { var li = document.createElement("li"); li.textContent = w; $("sent").appendChild(li); });
+    if (!MAX) { $("left").textContent = s.length ? "送信済み " + s.length + " 個（何個でも送れます）" : ""; $("w").disabled = $("send").disabled = false; return; }
     var rest = MAX - s.length;
     $("left").textContent = rest > 0 ? "あと " + rest + " 個送れます" : "回答ありがとうございました！スクリーンをご覧ください。";
     $("w").disabled = $("send").disabled = rest <= 0;
   }
   function msg(t, cls) { $("msg").textContent = t; $("msg").className = "msg " + (cls || ""); }
-  function loadMeta() {
-    return S.getRoom(room).then(function (m) {
-      $("q").textContent = m.q || "（問いは講師のスクリーンをご覧ください）";
-      if (m.round && m.round !== round) { round = m.round; msg(""); }
-      render();
-    });
+  function applyMeta(m) {
+    $("q").textContent = m.q || "（問いは講師のスクリーンをご覧ください）";
+    if (m.round && m.round !== round) { round = m.round; msg(""); }
+    render();
   }
+  function loadMeta() { return S.getRoom(room).then(applyMeta); }
   loadMeta().catch(function () { $("q").textContent = "接続できませんでした。通信状態を確認して、再読み込みしてください。"; });
+
+  // みんなの回答をライブ表示
+  var cloud = WCCloud.create($("cloudBox"), $("cloud"), function (n, kinds) {
+    $("count").textContent = n + "件";
+    $("empty").style.display = kinds ? "none" : "flex";
+  }, { maxH: 5, maxW: 6, minH: 20 });
+  S.watchRoom(room, function (meta, list) { applyMeta(meta); cloud.set(list); });
 
   $("f").onsubmit = function (e) {
     e.preventDefault();

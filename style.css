@@ -45,3 +45,7 @@ body.answer .wrap { max-width: 520px; }
 .sent li { background: #e3f0ff; color: #1d4ed8; padding: 6px 12px; border-radius: 999px; }
 .msg { min-height: 1.5em; margin-top: 10px; }
 .msg.ok { color: #15803d; } .msg.err { color: #b91c1c; }
+.answer .live { padding: 12px; }
+.miniCloud { position: relative; height: min(80vw, 440px); margin-top: 8px; }
+.miniCloud canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.miniCloud .empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #9aa5b1; }
