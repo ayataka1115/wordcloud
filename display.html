@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ライブワードクラウド｜表示</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="display">
+<div class="disp" id="disp">
+  <header>
+    <div class="q" id="q"></div>
+    <div class="count" id="count">回答 0件</div>
+  </header>
+  <main>
+    <div id="cloudBox">
+      <canvas id="cloud"></canvas>
+      <div class="empty" id="empty">スマホでQRコードを読み取って回答してください</div>
+    </div>
+    <aside id="qrBox">
+      <div id="qr"></div>
+      <div class="how">スマホで読み取って回答</div>
+      <div class="code" id="code"></div>
+    </aside>
+  </main>
+</div>
+<div class="toolbar">
+  <button class="sub" id="bFull" title="F キー">全画面</button>
+  <button class="sub" id="bBig" title="Q キー">QRを大きく</button>
+  <button class="sub" id="bHide" title="H キー">QRを隠す</button>
+  <button class="sub" id="bReset">リセット</button>
+</div>
+<div class="modeTag" id="modeTag" hidden>お試しモード（このブラウザ内のみ）</div>
+
+<script src="config.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="lib/wordcloud2.js"></script>
+<script src="common.js"></script>
+<script src="store.js"></script>
+<script>
+(function () {
+  var U = WCUtil, S = WCStore, $ = function (id) { return document.getElementById(id); };
+  var room = S.cleanRoom(U.param("room"));
+  var disp = $("disp");
+  if (!room) { $("q").textContent = "URLに ?room=ルーム名 を付けて開いてください（index.html でリンクを作れます）"; return; }
+  if (S.mode === "demo") $("modeTag").hidden = false;
+
+  var ansUrl = U.baseUrl() + "answer.html?room=" + room;
+  $("qr").innerHTML = U.qrSvg(ansUrl, 8);
+  $("code").textContent = "ルーム: " + room;
+
+  var round = null, stopAnswers = null, answers = [], lastSig = "", timer = null, lastDraw = 0;
+
+  // ---- 集計 ----
+  function tally(list) {
+    // 英字の大文字・小文字は同じ語として数え、最初に来た書き方で表示
+    var m = {}, label = {};
+    list.forEach(function (raw) {
+      var w = U.normalize(raw);
+      if (!w) return;
+      var k = w.toLowerCase();
+      if (!label[k]) label[k] = w;
+      m[k] = (m[k] || 0) + 1;
+    });
+    return Object.keys(m).map(function (k) { return [label[k], m[k]]; })
+      .sort(function (a, b) { return b[1] - a[1] || (a[0] < b[0] ? -1 : 1); });
+  }
+
+  var COLORS = ["#1d4ed8", "#0f766e", "#b45309", "#7c3aed", "#be123c", "#15803d", "#0369a1", "#a16207"];
+  function draw() {
+    lastDraw = Date.now(); timer = null;
+    var items = tally(answers);
+    $("count").textContent = "回答 " + answers.length + "件";
+    $("empty").style.display = items.length ? "none" : "flex";
+    var sig = JSON.stringify(items) + "|" + $("cloudBox").clientWidth + "x" + $("cloudBox").clientHeight;
+    if (sig === lastSig) return;
+    lastSig = sig;
+    var box = $("cloudBox"), c = $("cloud"), dpr = window.devicePixelRatio || 1;
+    c.width = Math.floor(box.clientWidth * dpr); c.height = Math.floor(box.clientHeight * dpr);
+    if (!items.length) { c.getContext("2d").clearRect(0, 0, c.width, c.height); return; }
+    var max = items[0][1];
+    var maxF = Math.min(c.height / 4.5, c.width / 6), minF = Math.max(c.height / 28, 12 * dpr);
+    var colorOf = {};
+    items.forEach(function (it, i) { colorOf[it[0]] = COLORS[i % COLORS.length]; });
+    var list = items.slice(0, 150).map(function (it) {
+      var size = minF + (maxF - minF) * Math.sqrt(it[1] / max);
+      size = Math.min(size, (c.width * 0.9) / Math.max(1, it[0].length)); // 長い語ははみ出さない
+      return [it[0], size];
+    });
+    WordCloud(c, {
+      list: list,
+      weightFactor: 1,
+      fontFamily: '"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","Meiryo","Noto Sans JP",sans-serif',
+      fontWeight: "bold",
+      color: function (w) { return colorOf[w] || "#1f2933"; },
+      backgroundColor: "#ffffff",
+      rotateRatio: 0,
+      gridSize: Math.round(6 * dpr),
+      shuffle: false,
+      shrinkToFit: true,
+      drawOutOfBound: false,
+      wait: 0
+    });
+  }
+  // 回答が次々来ても1.5秒に1回だけ描き直す
+  function schedule() {
+    if (timer) return;
+    timer = setTimeout(draw, Math.max(0, 1500 - (Date.now() - lastDraw)));
+  }
+  window.addEventListener("resize", function () { lastSig = ""; schedule(); });
+
+  function listen(r) {
+    if (stopAnswers) stopAnswers();
+    round = r; answers = []; lastSig = ""; schedule();
+    stopAnswers = S.watchAnswers(room, r, function (list) { answers = list; schedule(); });
+  }
+
+  // ---- 起動 ----
+  var qParam = U.param("q");
+  if (qParam) $("q").textContent = qParam;
+  S.getRoom(room).then(function (meta) {
+    var patch = {};
+    if (qParam && meta.q !== qParam) patch.q = qParam;
+    if (!meta.round) patch.round = 1;
+    if (Object.keys(patch).length) return S.setMeta(room, patch);
+  }).catch(function (e) { $("count").textContent = "接続エラー: " + e.message; }).then(function () {
+    S.watchMeta(room, function (meta) {
+      if (meta.q) $("q").textContent = meta.q;
+      var r = meta.round || 1;
+      if (r !== round) listen(r);
+    });
+  });
+
+  // ---- ボタン・キー操作 ----
+  function full() {
+    if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen();
+  }
+  function big() { disp.classList.toggle("bigqr"); disp.classList.remove("noqr"); lastSig = ""; schedule(); }
+  function hide() { disp.classList.toggle("noqr"); disp.classList.remove("bigqr"); lastSig = ""; schedule(); }
+  var resetArmed = null;
+  function reset() {
+    var b = $("bReset");
+    if (!resetArmed) {
+      b.textContent = "もう一度押すと消去"; b.style.background = "#fecaca";
+      resetArmed = setTimeout(function () { resetArmed = null; b.textContent = "リセット"; b.style.background = ""; }, 3000);
+      return;
+    }
+    clearTimeout(resetArmed); resetArmed = null; b.textContent = "リセット"; b.style.background = "";
+    S.setMeta(room, { round: (round || 1) + 1 });
+  }
+  $("bFull").onclick = full; $("bBig").onclick = big; $("bHide").onclick = hide; $("bReset").onclick = reset;
+  $("qrBox").onclick = function () { if (disp.classList.contains("bigqr")) big(); };
+  document.addEventListener("keydown", function (e) {
+    var k = e.key.toLowerCase();
+    if (k === "f") full(); else if (k === "q") big(); else if (k === "h") hide();
+    else if (k === "escape" && disp.classList.contains("bigqr")) big();
+  });
+  // マウスを動かすとボタンを少しの間表示
+  var tt;
+  document.addEventListener("mousemove", function () {
+    document.body.classList.add("showtools"); clearTimeout(tt);
+    tt = setTimeout(function () { document.body.classList.remove("showtools"); }, 2500);
+  });
+})();
+</script>
+</body>
+</html>

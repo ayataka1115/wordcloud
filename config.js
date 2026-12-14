@@ -1,0 +1,17 @@
+// ===== 設定ファイル =====
+// Firebase Realtime Database の URL を入れると、スマホからの回答がリアルタイムで集まります。
+// 空のままだと「お試しモード」（同じパソコンの同じブラウザ内だけで動く）になります。
+window.WC_CONFIG = {
+  // 例: "https://wordcloud-xxxx-default-rtdb.asia-southeast1.firebasedatabase.app"
+  FIREBASE_DB_URL: "",
+
+  // 公開URL（例: "https://ayataka1115.github.io/wordcloud/"）。
+  // 空ならページを開いているURLから自動で決めます。
+  PUBLIC_BASE_URL: "",
+
+  // 1人が1回の問いで送れる回答の数
+  MAX_ANSWERS_PER_PERSON: 3,
+
+  // 1つの回答の最大文字数
+  MAX_LENGTH: 20
+};

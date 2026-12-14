@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ライブワードクラウド｜準備</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="wrap">
+  <h1>ライブワードクラウド（講義用）</h1>
+  <div id="demoWarn" class="warn" hidden>いまは<b>お試しモード</b>です（このパソコンのこのブラウザ内でしか回答が集まりません）。スマホから回答を集めるには config.js に Firebase の URL を設定してください。</div>
+
+  <div class="card">
+    <label for="q">問いかけ（スクリーンとスマホに表示されます）</label>
+    <input type="text" id="q" placeholder="例：作業療法士ってどんなイメージ？" maxlength="100">
+    <label for="room">ルーム名（半角英数字。講義ごと・問いごとに変えると管理しやすい）</label>
+    <input type="text" id="room" maxlength="40">
+    <p class="row" style="margin-top:16px"><button id="make">リンクを作る</button></p>
+  </div>
+
+  <div class="card" id="out" hidden>
+    <b>① スクリーン表示用URL（PowerPoint のスライドにリンクとして貼る）</b>
+    <p class="url" id="dispUrl"></p>
+    <p class="row"><button class="sub" id="copyDisp">URLをコピー</button><a class="btn" id="openDisp" target="_blank">表示ページを開く</a></p>
+    <b>② 回答用URL（スマホで開くページ。表示ページにもQRコードが出ます）</b>
+    <p class="url" id="ansUrl"></p>
+    <p class="row"><button class="sub" id="copyAns">URLをコピー</button><a class="btn sub" id="openAns" target="_blank">回答ページを開く</a></p>
+    <div id="qr" style="width:180px"></div>
+    <p class="note">PowerPoint では、文字や図形を選んで［挿入］→［リンク］に①のURLを貼ると、スライドショー中にクリックしてブラウザで表示ページが開きます。スライドに②のQRコード画像を貼っておくこともできます（右クリックで画像を保存）。</p>
+  </div>
+</div>
+<script src="config.js"></script>
+<script src="lib/qrcode.js"></script>
+<script src="common.js"></script>
+<script src="store.js"></script>
+<script>
+(function () {
+  var U = WCUtil, $ = function (id) { return document.getElementById(id); };
+  if (WCStore.mode === "demo") $("demoWarn").hidden = false;
+  $("room").value = U.randomRoom();
+  function copy(id) { navigator.clipboard.writeText($(id).textContent); }
+  $("copyDisp").onclick = function () { copy("dispUrl"); this.textContent = "コピーしました"; };
+  $("copyAns").onclick = function () { copy("ansUrl"); this.textContent = "コピーしました"; };
+  $("make").onclick = function () {
+    var room = WCStore.cleanRoom($("room").value) || U.randomRoom();
+    $("room").value = room;
+    var q = $("q").value.trim();
+    var disp = U.baseUrl() + "display.html?room=" + room + (q ? "&q=" + encodeURIComponent(q) : "");
+    var ans = U.baseUrl() + "answer.html?room=" + room;
+    $("dispUrl").textContent = disp; $("openDisp").href = disp;
+    $("ansUrl").textContent = ans; $("openAns").href = ans;
+    $("qr").innerHTML = U.qrSvg(ans, 6);
+    $("out").hidden = false;
+  };
+})();
+</script>
+</body>
+</html>

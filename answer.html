@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>回答する｜ライブワードクラウド</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="answer">
+<div class="wrap">
+  <div class="note">問い</div>
+  <div class="q" id="q">読み込み中…</div>
+  <form id="f" autocomplete="off">
+    <label for="w">思いついた言葉を1つずつ入力してください</label>
+    <input type="text" id="w" enterkeyhint="send">
+    <button class="send" id="send" type="submit">送信</button>
+  </form>
+  <div class="msg" id="msg"></div>
+  <div class="note" id="left"></div>
+  <ul class="sent" id="sent"></ul>
+  <p class="note">回答は匿名で集計され、スクリーンにまとめて表示されます。</p>
+</div>
+<script src="config.js"></script>
+<script src="common.js"></script>
+<script src="store.js"></script>
+<script>
+(function () {
+  var cfg = window.WC_CONFIG || {}, U = WCUtil, S = WCStore, $ = function (id) { return document.getElementById(id); };
+  var MAX = cfg.MAX_ANSWERS_PER_PERSON || 3, LEN = cfg.MAX_LENGTH || 20;
+  var room = S.cleanRoom(U.param("room")), round = 1;
+  $("w").maxLength = LEN;
+  if (!room) { $("q").textContent = "QRコードから開き直してください"; $("f").hidden = true; return; }
+
+  function key() { return "wcsent:" + room + ":" + round; }
+  function sentList() { try { return JSON.parse(localStorage.getItem(key())) || []; } catch (e) { return []; } }
+  function render() {
+    var s = sentList();
+    $("sent").innerHTML = "";
+    s.forEach(function (w) { var li = document.createElement("li"); li.textContent = w; $("sent").appendChild(li); });
+    var rest = MAX - s.length;
+    $("left").textContent = rest > 0 ? "あと " + rest + " 個送れます" : "回答ありがとうございました！スクリーンをご覧ください。";
+    $("w").disabled = $("send").disabled = rest <= 0;
+  }
+  function msg(t, cls) { $("msg").textContent = t; $("msg").className = "msg " + (cls || ""); }
+  function loadMeta() {
+    return S.getRoom(room).then(function (m) {
+      $("q").textContent = m.q || "（問いは講師のスクリーンをご覧ください）";
+      if (m.round && m.round !== round) { round = m.round; msg(""); }
+      render();
+    });
+  }
+  loadMeta().catch(function () { $("q").textContent = "接続できませんでした。通信状態を確認して、再読み込みしてください。"; });
+
+  $("f").onsubmit = function (e) {
+    e.preventDefault();
+    var w = U.normalize($("w").value).slice(0, LEN);
+    if (!w) { msg("言葉を入力してください", "err"); return; }
+    $("send").disabled = true; msg("送信中…");
+    // 送信直前に最新の状態（リセットされていないか）を確認
+    loadMeta().then(function () {
+      if (sentList().length >= MAX) throw new Error("上限");
+      return S.addAnswer(room, round, w);
+    }).then(function () {
+      var s = sentList(); s.push(w); localStorage.setItem(key(), JSON.stringify(s));
+      $("w").value = ""; msg("「" + w + "」を送信しました", "ok"); render();
+      if (!$("w").disabled) $("w").focus();
+    }).catch(function (err) {
+      msg(err.message === "上限" ? "回答数の上限に達しました" : "送信できませんでした。もう一度お試しください。", "err");
+      render();
+    });
+  };
+})();
+</script>
+</body>
+</html>
