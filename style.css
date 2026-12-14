@@ -1,5 +1,5 @@
 * { box-sizing: border-box; }
-body { margin: 0; font-family: "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic UI", "Yu Gothic", "Meiryo", "Noto Sans JP", sans-serif; color: #1f2933; background: #f6f7f9; }
+body { margin: 0; font-family: "Meiryo", "メイリオ", "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif; color: #1f2933; background: #f6f7f9; }
 .wrap { max-width: 720px; margin: 0 auto; padding: 24px 18px 48px; }
 h1 { font-size: 1.5rem; margin: 0 0 16px; }
 label { display: block; font-weight: bold; margin: 18px 0 6px; }
@@ -15,7 +15,7 @@ button:disabled { opacity: .5; cursor: default; }
 .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
 
 /* 表示ページ */
-body.display { background: #fff; overflow: hidden; height: 100vh; }
+body.display { background: #FFFDF8; overflow: hidden; height: 100vh; }
 .disp { display: grid; grid-template-rows: auto 1fr; height: 100vh; }
 .disp header { display: flex; align-items: center; gap: 24px; padding: 2vh 3vw 1vh; }
 .disp .q { font-size: 4.2vh; font-weight: bold; flex: 1; line-height: 1.3; }
@@ -49,3 +49,5 @@ body.answer .wrap { max-width: 520px; }
 .miniCloud { position: relative; height: min(80vw, 440px); margin-top: 8px; }
 .miniCloud canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 .miniCloud .empty { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #9aa5b1; }
+.miniCloud { background: #FFFDF8; border-radius: 10px; }
+.answer .live { background: #FFFDF8; }

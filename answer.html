@@ -61,7 +61,7 @@
   var cloud = WCCloud.create($("cloudBox"), $("cloud"), function (n, kinds) {
     $("count").textContent = n + "件";
     $("empty").style.display = kinds ? "none" : "flex";
-  }, { maxH: 5, maxW: 6, minH: 20 });
+  }, { maxH: 6, maxW: 7, minH: 22, padding: 1 });
   S.watchRoom(room, function (meta, list) { applyMeta(meta); cloud.set(list); });
 
   $("f").onsubmit = function (e) {
